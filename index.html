@@ -303,4 +303,149 @@
             <div class="step-card">
                 <div class="step-number">1</div>
                 <h3>Git Push</h3>
-                <p>Du änderst Dateien (wie diese <code>index.html</code>) lokal und pushst sie in deinen
+                <p>Du änderst Dateien (wie diese <code>index.html</code>) lokal und pushst sie in deinen konfigurierten Branch.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h3>Build &amp; Workflow</h3>
+                <p>Ein automatisierter <strong>GitHub Actions</strong> Workflow erkennt den Commit, baut optional die Seite und packt das Artefakt.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h3>CDN Deployment</h3>
+                <p>GitHub lädt die fertigen Dateien auf seine Edge-Server hoch und aktualisiert die Live-URL innerhalb von Sekunden.</p>
+            </div>
+        </div>
+
+        <div class="callout warning">
+            <strong>Wichtige Einschränkung: Nur statische Inhalte!</strong>
+            GitHub Pages führt keinen serverseitigen Code aus (kein PHP, Python, Node.js-Backend oder Datenbanken). Alles läuft direkt im Browser der Besucher (Client-Side).
+        </div>
+    </section>
+
+    <!-- Sektion 2: Konfiguration -->
+    <section>
+        <h2>2. Konfiguration Schritt für Schritt</h2>
+        <p>Wähle den passenden Ansatz für dein Projekt:</p>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab(event, 'branch-deploy')">Variante A: Direkt aus Branch (Einfach)</button>
+            <button class="tab-btn" onclick="openTab(event, 'actions-deploy')">Variante B: GitHub Actions (Modern / Frameworks)</button>
+            <button class="tab-btn" onclick="openTab(event, 'custom-domain')">Eigene Domain (CNAME)</button>
+        </div>
+
+        <div id="branch-deploy" class="tab-content active">
+            <h3>Ideal für reines HTML/CSS/JS ohne Build-Schritt</h3>
+            <ol>
+                <li>Öffne dein Repository auf GitHub und klicke oben auf <strong>Settings</strong>.</li>
+                <li>Wähle in der linken Seitenleiste im Abschnitt <em>Code and automation</em> den Punkt <strong>Pages</strong>.</li>
+                <li>Wähle unter <em>Build and deployment &rarr; Source</em> die Option <strong>Deploy from a branch</strong>.</li>
+                <li>Wähle deinen Branch (meist <code>main</code>) und den Ordner (<code>/ (root)</code> oder <code>/docs</code>) und klicke auf <strong>Save</strong>.</li>
+            </ol>
+            <p>Nach ca. 30–60 Sekunden erscheint oben auf der Seite das Banner mit deiner Live-URL.</p>
+        </div>
+
+        <div id="actions-deploy" class="tab-content">
+            <h3>Ideal für React, Vue, Vite, Astro, MkDocs oder benutzerdefinierte Builds</h3>
+            <ol>
+                <li>Gehe zu <strong>Settings &rarr; Pages</strong>.</li>
+                <li>Wähle unter <em>Source</em> die Option <strong>GitHub Actions</strong>.</li>
+                <li>Erstelle im Repository die Datei <code>.github/workflows/pages.yml</code>:</li>
+            </ol>
+<pre><code>name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.' # Bei Build-Tools z. B. './dist' angeben
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4</code></pre>
+        </div>
+
+        <div id="custom-domain" class="tab-content">
+            <h3>Eigene Domain verknüpfen</h3>
+            <ol>
+                <li>Trage deine Domain unter <strong>Settings &rarr; Pages &rarr; Custom domain</strong> ein. GitHub legt automatisch eine <code>CNAME</code>-Datei im Repository an.</li>
+                <li>Setze bei deinem Domain-Provider (DNS) die entsprechenden Einträge:</li>
+            </ol>
+            <ul>
+                <li><strong>Für eine Subdomain (z. B. <code>docs.deinedomain.at</code>):</strong> Ein <code>CNAME</code>-Record, der auf <code>&lt;username&gt;.github.io</code> zeigt.</li>
+                <li><strong>Für eine Apex-Domain (z. B. <code>deinedomain.at</code>):</strong> Vier <code>A</code>-Records auf die GitHub-IPs (<code>185.199.108.153</code> bis <code>185.199.111.153</code>).</li>
+            </ul>
+            <p>Aktiviere danach die Checkbox <strong>Enforce HTTPS</strong> (Let's Encrypt Zertifikat wird automatisch ausgestellt).</p>
+        </div>
+    </section>
+
+    <!-- Sektion 3: URL Struktur -->
+    <section>
+        <h2>3. URL-Struktur &amp; Typische Stolpersteine</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Repository-Typ</th>
+                    <th>Repository-Name</th>
+                    <th>Resultierende URL</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>User / Organization Site</td>
+                    <td><code>&lt;username&gt;.github.io</code></td>
+                    <td><code>https://&lt;username&gt;.github.io/</code></td>
+                </tr>
+                <tr>
+                    <td>Project Site</td>
+                    <td><code>mein-projekt</code></td>
+                    <td><code>https://&lt;username&gt;.github.io/mein-projekt/</code></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="callout">
+            <strong>Pro-Tipp zu Dateipfaden bei Project Sites:</strong>
+            Da Projekt-Seiten in einem Unterordner (<code>/mein-projekt/</code>) ausgeliefert werden, führen absolute Pfade wie <code>href="/style.css"</code> ins Leere (404). Verwende stattdessen immer <strong>relative Pfade</strong> wie <code>href="./style.css"</code> oder <code>href="style.css"</code>.
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p><span class="status-dot"></span>Diese Seite wird direkt als statisches HTML ausgeliefert.</p>
+    <p style="margin-top: 0.4rem;">Bearbeite die <code>index.html</code> im Repository, um Änderungen live zu testen.</p>
+</footer>
+
+<script>
+    function openTab(evt, tabId) {
+        const contents = document.querySelectorAll('.tab-content');
+        contents.forEach(c => c.classList.remove('active'));
+
+        const buttons = document.querySelectorAll('.tab-btn');
+        buttons.forEach(b => b.classList.remove('active'));
+
+        document.getElementById(tabId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+    }
+</script>
+
+</body>
+</html>
